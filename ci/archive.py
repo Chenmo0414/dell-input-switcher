@@ -8,13 +8,14 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = (
-    "LICENSE", "THIRD_PARTY.md", "README.md", "README.zh-CN.md", "assets/AppIcon.png",
+    "LICENSE", "THIRD_PARTY.md", "README.md", "README.zh-CN.md", "assets/AppIcon.png", "assets/Windows.png",
     "docs/acceptance.md", "docs/maintenance.md", "docs/research.md",
     "shared-config/profiles.xml", "shared-config/README.md",
 )
 CONTENTS = (
     "Info.plist", "MacOS/DisplaySwitch", "Helpers/m1ddc", "_CodeSignature/CodeResources",
     "Resources/AppIcon.icns", "Resources/LICENSE", "Resources/THIRD_PARTY.md",
+    "Resources/Assets.car", "Resources/MenuTemplate.png", "Resources/MenuTemplate@2x.png",
     "Resources/m1ddc-LICENSE.txt", "Resources/profiles.xml",
 )
 
@@ -56,6 +57,8 @@ def package(platform):
             subprocess.run(["ditto", "-x", "-k", str(archive), work], check=True, timeout=30)
             subprocess.run(["codesign", "--verify", "--strict", "--deep",
                             str(Path(work, "Input Tandem.app"))], check=True, timeout=30)
+            subprocess.run([sys.executable, str(ROOT / "ci/check_icon.py"),
+                            str(Path(work, "Input Tandem.app/Contents/Resources"))], check=True, timeout=30)
         exe = Path(work, binary)
         subprocess.run([str(exe), "--self-test"], check=True, timeout=30, cwd=work)
         subprocess.run([sys.executable, str(ROOT / "ci/config_contract.py"), str(exe)],

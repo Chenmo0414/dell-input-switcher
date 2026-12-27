@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Xml;
 
@@ -22,8 +23,31 @@ namespace DellInputSwitcher
             throw new InvalidOperationException("Invalid configuration accepted.");
         }
 
+        private static void CheckIcon(string name, int requested, params int[] sizes)
+        {
+            using (var stream = typeof(OfflineTests).Assembly.GetManifestResourceStream("DellInputSwitcher." + name + ".ico"))
+            using (var reader = new BinaryReader(stream))
+            {
+                Require(reader.ReadUInt32() == 0x00010000 && reader.ReadUInt16() == sizes.Length, name + " ICO header");
+                foreach (int size in sizes)
+                {
+                    int encoded = size == 256 ? 0 : size;
+                    Require(reader.ReadByte() == encoded && reader.ReadByte() == encoded, name + " ICO size");
+                    stream.Position += 4; // Color count, reserved byte and planes.
+                    Require(reader.ReadUInt16() == 32, name + " ICO depth");
+                    uint length = reader.ReadUInt32(), offset = reader.ReadUInt32();
+                    Require(length > 0 && (long)offset + length <= stream.Length, name + " ICO bounds");
+                }
+            }
+            // Use the same resource loader as the tray without constructing a UI or querying display metrics.
+            using (var icon = TrayContext.LoadIcon(name, new Size(requested, requested)))
+                Require(icon.Width == requested && icon.Height == requested, name + " ICO decode");
+        }
+
         internal static void Run()
         {
+            CheckIcon("Tray", 64, 16, 20, 24, 28, 32, 40, 48, 64, 128, 256);
+            CheckIcon("Status", 16, 16, 20, 24, 28, 32, 40, 48, 64);
             const string legacy = "<profiles><input name='DP' keyboard='1' mouse='1'/>" +
                 "<input name='HDMI' keyboard='0' mouse='0'/><input name='USB-C' keyboard='3' mouse='3'/></profiles>";
             var settings = Settings.Parse(legacy);

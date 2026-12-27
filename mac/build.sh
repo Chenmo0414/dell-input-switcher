@@ -41,14 +41,9 @@ xcrun swiftc -parse-as-library -swift-version 6 -O -target arm64-apple-macos26.0
     DisplaySwitch.swift EasySwitch.swift Profile.swift -o "$app/Contents/MacOS/DisplaySwitch"
 cp Info.plist "$app/Contents/"
 cp ../shared-config/profiles.xml ../LICENSE ../THIRD_PARTY.md "$app/Contents/Resources/"
-icons="$staging/AppIcon.iconset"
-mkdir "$icons"
-for size in 16 32 128 256 512; do
-    base="$icons/icon_${size}x${size}"
-    sips -Z "$size" ../assets/AppIcon.png --out "$base.png" >/dev/null
-    sips -Z "$((size * 2))" ../assets/AppIcon.png --out "$base@2x.png" >/dev/null
-done
-iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
+# Keep the Icon Composer layers. The ICNS produced by actool is the fallback.
+bash ../ci/mac-icon.sh "$app/Contents/Resources" "$staging/icon.plist"
+cp Resources/MenuTemplate.png Resources/MenuTemplate@2x.png "$app/Contents/Resources/"
 cp "$helper/bin/m1ddc" "$app/Contents/Helpers/"
 cp "$helper/LICENSE" "$app/Contents/Resources/m1ddc-LICENSE.txt"
 codesign --force --sign "$identity" "$app/Contents/Helpers/m1ddc"

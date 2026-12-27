@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/AppIcon.png" width="112" alt="双向箭头显示器与键鼠"></p>
+<p align="center"><img src="assets/AppIcon.png" width="116" alt="Mac 版双向箭头与键鼠图标"> &nbsp; <img src="assets/Windows.png" width="102" alt="Windows 版显示器与键鼠图标"></p>
 
 # Input Tandem · 屏幕联动
 
@@ -6,7 +6,7 @@
 
 [English](README.md) · [兼容性与实机验收](docs/acceptance.md) · [配置说明](shared-config/README.md) · [设计调研](docs/research.md)
 
-**2.0 预览版**沿用 Dell Input Switcher 仓库。旧版 [Windows 发行包](https://github.com/Chenmo0414/dell-input-switcher/releases) 不包含本分支的双端功能。两端菜单为中文。自动化验证不能替代实机验收。
+**2.0.0 预览版 13**沿用 Dell Input Switcher 仓库。旧版 [Windows 发行包](https://github.com/Chenmo0414/dell-input-switcher/releases) 不包含本分支的双端功能。两端菜单为中文。自动化验证不能替代实机验收。
 
 ## 默认映射
 

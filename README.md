@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/AppIcon.png" width="112" alt="A monitor, keyboard and mouse with two opposing arrows"></p>
+<p align="center"><img src="assets/AppIcon.png" width="116" alt="Mac icon with two arrows, keyboard and mouse"> &nbsp; <img src="assets/Windows.png" width="102" alt="Windows icon with a standalone display, keyboard and mouse"></p>
 
 # Input Tandem
 
@@ -6,7 +6,7 @@
 
 [简体中文](README.zh-CN.md) · [Compatibility and testing](docs/acceptance.md) · [Configuration](shared-config/README.md) · [Design and attribution](docs/research.md)
 
-**2.0 preview** · Native Swift and WinForms clients with Chinese menus. This branch continues Dell Input Switcher. The earlier [Windows releases](https://github.com/Chenmo0414/dell-input-switcher/releases) have a different feature set. Hardware testing is still required for the preview.
+**2.0.0 preview 13** · Native Swift and WinForms clients with Chinese menus. This branch continues Dell Input Switcher. The earlier [Windows releases](https://github.com/Chenmo0414/dell-input-switcher/releases) have a different feature set. Hardware testing is still required for the preview.
 
 ## Default desk
 

@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Input Tandem · 屏幕联动")]
 [assembly: System.Reflection.AssemblyProduct("Input Tandem")]
 [assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-preview")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.0.13")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0-preview.13")]
 
 namespace DellInputSwitcher
 {
@@ -330,7 +330,7 @@ namespace DellInputSwitcher
             catch (Exception ex) { tray.ShowBalloonTip(5000, Title, ex.Message, ToolTipIcon.Warning); }
         }
 
-        private static Icon LoadIcon(string name, Size size)
+        internal static Icon LoadIcon(string name, Size size)
         {
             using (var resource = typeof(TrayContext).Assembly.GetManifestResourceStream("DellInputSwitcher." + name + ".ico"))
                 return new Icon(resource, size);

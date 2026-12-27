@@ -1,11 +1,12 @@
 #define AppVersion "2.0.0"
+#define PreviewBuild "13"
 #define AppExe "DellInputSwitcher.exe"
 #define ProjectUrl "https://github.com/Chenmo0414/dell-input-switcher"
 
 [Setup]
 AppId={{6FE51080-A933-4BD5-850C-0EDE580D9DC9}
 AppName=Input Tandem · 屏幕联动
-AppVersion={#AppVersion}-preview
+AppVersion={#AppVersion}-preview.{#PreviewBuild}
 AppPublisher=Chenmo
 AppPublisherURL={#ProjectUrl}
 AppSupportURL={#ProjectUrl}/issues
@@ -20,13 +21,13 @@ SetupIconFile=..\assets\tray.ico
 UninstallDisplayIcon={app}\{#AppExe}
 LicenseFile=..\..\LICENSE
 OutputDir=..\dist
-OutputBaseFilename=InputTandem-Setup-{#AppVersion}-preview
+OutputBaseFilename=InputTandem-Setup-{#AppVersion}-preview.{#PreviewBuild}
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
 RestartApplications=no
 SetupMutex=DellInputSwitcher.Setup
-VersionInfoVersion={#AppVersion}.0
+VersionInfoVersion={#AppVersion}.{#PreviewBuild}
 VersionInfoDescription=Input Tandem · 屏幕联动安装程序
 UninstallDisplayName=Input Tandem · 屏幕联动
 

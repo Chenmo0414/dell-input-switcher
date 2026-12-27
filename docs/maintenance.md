@@ -18,7 +18,11 @@ An ad hoc build's identity can change on every update. The same bundle ID alone 
 
 ## Assets and privacy
 
-The project-owned keyboard/mouse artwork in `assets/AppIcon.png` is the source for macOS ICNS and the Windows application icon. Run `bash ci/icons.sh` on macOS to regenerate both Windows icon resources after changes. It also renders the Mac menu glyph with contrast edging for the Windows tray. Only the generated ICOs are needed to build on Windows.
+The Mac app uses [Icon Composer](https://developer.apple.com/icon-composer/) artwork in `mac/AppIcon.icon`. Edit the three vector layers there. Keep the arrow contours closed to avoid internal highlights. Xcode's `actool` builds both the layered `Assets.car` and a static `AppIcon.icns` fallback. Use the full Xcode installation with Icon Composer. The package test checks the extracted catalog for light and dark appearances, specular highlights, translucency and layer lighting. The system controls the actual lighting. The menu bar uses a separate 18 pt template at both scales.
+
+Run `bash ci/icons.sh` on macOS to regenerate both README previews, the menu templates and the Windows icons from the native drawings. Windows builds consume the committed ICOs. The legacy resource name `tray.ico` supplies the application icon in ten sizes, and `status.ico` supplies the notification icon in eight sizes. Validate the menu and notification icons at small sizes on both light and dark backgrounds.
+
+Mac 使用分层应用图标和单色菜单栏模板。Windows 应用与通知区使用独立图标。修改设计后用 `bash ci/icons.sh` 重新生成资源并检查两端预览。正式验收还需检查系统实际显示效果。
 
 Diagnostics should describe actions and stages. Never attach a local XML file or a raw device log to a public report. Sanitize model-specific details. For Windows, `DellInputSwitcher.exe --check USB-C output.txt` performs a read-only target preflight, and `--diagnose output.txt` checks connected devices. These two commands query real devices. Keep them out of automation. Use a fresh destination file.
 

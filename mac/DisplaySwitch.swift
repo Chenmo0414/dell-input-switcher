@@ -276,14 +276,18 @@ private final class DisplaySwitchApp: NSObject, NSApplicationDelegate {
                           (try? Profiles.parse(Data(custom.replacingOccurrences(of: "16", with: "18").utf8))) == nil
                     else { throw SwitchError("custom profile routing failed") }
                     print("PASS: shared profile, custom DDC codes, mapped/disabled devices, duplicate rejection")
+                    guard let resources = Bundle.main.resourceURL,
+                          Bundle.main.object(forInfoDictionaryKey: "CFBundleIconName") as? String == "AppIcon",
+                          let catalogue = try? Data(contentsOf: resources.appendingPathComponent("Assets.car"), options: .mappedIfSafe),
+                          catalogue.count > 32, catalogue.starts(with: "BOMStore".utf8),
+                          let image = NSImage(contentsOf: resources.appendingPathComponent("AppIcon.icns")), image.isValid
+                    else { throw SwitchError("missing or invalid AppIcon catalogue or ICNS fallback") }
                     let icon = menuIcon()
-                    guard let file = Bundle.main.object(forInfoDictionaryKey: "CFBundleIconFile") as? String,
-                          let url = Bundle.main.resourceURL?.appendingPathComponent(file),
-                          let image = NSImage(contentsOf: url), image.isValid,
-                          icon.isTemplate, icon.size == NSSize(width: 20, height: 18),
+                    guard icon.isTemplate, icon.size == NSSize(width: 18, height: 18),
+                          Set(icon.representations.map(\.pixelsWide)) == [18, 36],
                           InputSource.allCases.map(\.key.code) == [kVK_ANSI_1,kVK_ANSI_2,kVK_ANSI_3].map(UInt32.init)
-                    else { throw SwitchError("bundle icon or menu contract failed") }
-                    print("PASS: packaged icon, menu template, physical key codes 1/2/3")
+                    else { throw SwitchError("menu template or keyboard shortcut contract failed") }
+                    print("PASS: AppIcon, Assets.car, ICNS fallback, 18 pt menu template at 1x/2x, physical key codes 1/2/3")
                 }
                 exit(EXIT_SUCCESS)
             } catch {
@@ -298,39 +302,22 @@ private final class DisplaySwitchApp: NSObject, NSApplicationDelegate {
         withExtendedLifetime(delegate) { app.run() }
     }
 
-    private static func menuIcon() -> NSImage {
-        // Keep the screen and both arrows legible at menu-bar size on either appearance.
-        let image = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
-            NSColor.black.setStroke()
-            let frame = NSBezierPath(roundedRect: NSRect(x: 1.5, y: 6.75, width: 17, height: 10.5),
-                                     xRadius: 1.8, yRadius: 1.8)
-            frame.lineWidth = 1.4
-            frame.lineJoinStyle = .round
-            frame.lineCapStyle = .round
-            for (start, tip, y, delta): (CGFloat, CGFloat, CGFloat, CGFloat) in
-                [(5.5, 14.5, 13.6, -1.8), (14.5, 5.5, 10.4, 1.8)] {
-                frame.move(to: NSPoint(x: start, y: y))
-                frame.line(to: NSPoint(x: tip, y: y))
-                frame.move(to: NSPoint(x: tip + delta, y: y + 1.3))
-                frame.line(to: NSPoint(x: tip, y: y))
-                frame.line(to: NSPoint(x: tip + delta, y: y - 1.3))
-            }
-            frame.stroke()
-
-            // Use negative space for keys and scroll wheel so tinting stays automatic.
-            NSColor.black.setFill()
-            let controls = NSBezierPath(roundedRect: NSRect(x: 0.5, y: 0, width: 13.5, height: 4.75),
-                                        xRadius: 1, yRadius: 1)
-            controls.windingRule = .evenOdd
-            for x in [2.0, 5.0, 8.0, 11.0] {
-                controls.appendRect(NSRect(x: x, y: 2.75, width: 1.5, height: 1))
-            }
-            controls.appendRect(NSRect(x: 4, y: 1, width: 6.5, height: 0.9))
-            controls.appendRoundedRect(NSRect(x: 15.25, y: 0, width: 4.25, height: 5.25),
-                                       xRadius: 2, yRadius: 2)
-            controls.appendRect(NSRect(x: 16.875, y: 2.75, width: 1, height: 1.5))
-            controls.fill()
-            return true
+    private static func menuIcon(in resources: URL? = Bundle.main.resourceURL) -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        var image = NSImage(size: size)
+        for (file, pixels) in [("MenuTemplate.png", 18), ("MenuTemplate@2x.png", 36)] {
+            guard let url = resources?.appendingPathComponent(file),
+                  let data = try? Data(contentsOf: url),
+                  let rep = NSBitmapImageRep(data: data), rep.hasAlpha,
+                  rep.pixelsWide == pixels, rep.pixelsHigh == pixels else { continue }
+            rep.size = size
+            image.addRepresentation(rep)
+        }
+        // A damaged bundle should still leave the menu accessible for diagnostics.
+        if image.representations.isEmpty,
+           let fallback = NSImage(systemSymbolName: "display", accessibilityDescription: "Input Tandem") {
+            image = fallback
+            image.size = size
         }
         image.isTemplate = true
         image.accessibilityDescription = "Input Tandem"
