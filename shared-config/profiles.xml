@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<profiles version="1" hotkeys="true" easySwitch="false" monitor="">
+  <input name="DP"    code="15" mouse="1" keyboard="1"/>
+  <input name="HDMI"  code="17" mouse="0" keyboard="0"/>
+  <input name="USB-C" code="27" mouse="3" keyboard="3"/>
+</profiles>

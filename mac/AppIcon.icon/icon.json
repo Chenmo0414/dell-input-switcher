@@ -1,0 +1,32 @@
+{
+  "fill-specializations" : [
+    { "value" : { "linear-gradient" : [
+      "srgb:0.00000,0.65882,1.00000,1.00000",
+      "srgb:0.00000,0.21176,0.83922,1.00000"
+    ] } },
+    { "appearance" : "dark", "value" : { "linear-gradient" : [
+      "srgb:0.01400,0.27000,0.61000,1.00000",
+      "srgb:0.01200,0.05500,0.23000,1.00000"
+    ] } }
+  ],
+  "groups" : [
+    {
+      "name" : "Keyboard and mouse",
+      "layers" : [
+        { "image-name" : "Peripherals.svg", "name" : "Keyboard and mouse", "glass" : true }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.22 },
+      "translucency" : { "enabled" : true, "value" : 0.16 }
+    },
+    {
+      "name" : "Switch",
+      "layers" : [
+        { "image-name" : "ToWindows.svg", "name" : "To Windows", "glass" : true },
+        { "image-name" : "ToMac.svg", "name" : "To Mac", "glass" : true }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.24 },
+      "translucency" : { "enabled" : true, "value" : 0.12 }
+    }
+  ],
+  "supported-platforms" : { "squares" : "shared" }
+}

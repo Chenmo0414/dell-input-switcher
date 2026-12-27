@@ -1,1 +1,13 @@
-/dist/
+**/dist/
+**/bin/
+**/obj/
+.DS_Store
+*.log
+*.pfx
+*.p12
+*.key
+.env*
+__pycache__/
+*.pyc
+profiles.xml
+!shared-config/profiles.xml

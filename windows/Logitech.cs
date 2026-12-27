@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
 
 namespace DellInputSwitcher
 {
@@ -24,7 +23,6 @@ namespace DellInputSwitcher
         internal int Current { get; private set; }
         internal int Count { get; private set; }
         internal readonly Dictionary<int, bool> Pairing = new Dictionary<int, bool>();
-        internal readonly Dictionary<int, string> Names = new Dictionary<int, string>();
 
         internal static string Label(Peripheral kind) { return kind == Peripheral.Mouse ? "MX Anywhere 2S" : "Pebble K390"; }
 
@@ -38,7 +36,7 @@ namespace DellInputSwitcher
             transport = new HidTransport(info);
         }
 
-        internal static LogitechDevice Open(Peripheral kind, IList<HidInterface> interfaces, Action<string> trace, bool names, bool watcher = false)
+        internal static LogitechDevice Open(Peripheral kind, IList<HidInterface> interfaces, bool watcher = false)
         {
             ushort pid = kind == Peripheral.Mouse ? (ushort)0xB01A : (ushort)0xB377;
             var errors = new List<string>();
@@ -52,15 +50,13 @@ namespace DellInputSwitcher
                     try
                     {
                         device = new LogitechDevice(hid, address, kind, watcher);
-                        device.ReadState(names);
+                        device.ReadState();
                         return device;
                     }
                     catch (Exception ex)
                     {
                         if (device != null) device.Dispose();
-                        var error = "蓝牙 " + address.ToString("X2") + "：" + ex.Message;
-                        errors.Add(error);
-                        trace(error);
+                        errors.Add(ex.Message);
                     }
                 }
             }
@@ -77,14 +73,13 @@ namespace DellInputSwitcher
                         {
                             device = new LogitechDevice(receiver, slot, kind, watcher);
                             string name = device.ReadDeviceName();
-                            trace("Unifying 槽 " + slot + "：" + name);
                             if (name.IndexOf(Label(kind), StringComparison.OrdinalIgnoreCase) >= 0)
                             {
-                                device.ReadState(names);
+                                device.ReadState();
                                 return device;
                             }
                         }
-                        catch (Exception ex) { trace("Unifying 槽 " + slot + "：" + ex.Message); }
+                        catch (Exception) { }
                         if (device != null) device.Dispose();
                     }
                 }
@@ -109,7 +104,7 @@ namespace DellInputSwitcher
             return Encoding.UTF8.GetString(name.ToArray()).TrimEnd('\0');
         }
 
-        private void ReadState(bool names)
+        private void ReadState()
         {
             changeHost = FindFeature(ChangeHostFeature, 650);
             if (changeHost == 0) throw new InvalidOperationException("设备未提供 Easy-Switch 控制。");
@@ -135,17 +130,6 @@ namespace DellInputSwitcher
                     var details = Call(hosts, 1, 400, slot);
                     if (details[4] != slot) continue;
                     Pairing[slot + 1] = details[5] != 0;
-                    if (!names || !Pairing[slot + 1]) continue;
-                    int length = details[8];
-                    if (length > 96) continue;
-                    var name = new List<byte>();
-                    while (name.Count < length)
-                    {
-                        var reply = Call(hosts, 3, 400, slot, (byte)name.Count);
-                        if (reply[4] != slot || reply[5] != name.Count) break;
-                        name.AddRange(reply.Skip(6).Take(length - name.Count));
-                    }
-                    if (name.Count == length) Names[slot + 1] = Encoding.UTF8.GetString(name.ToArray()).Trim();
                 }
                 catch (TimeoutException) { }
                 catch (IOException) { }
@@ -156,11 +140,9 @@ namespace DellInputSwitcher
         {
             var slots = Enumerable.Range(1, Count).Select(i =>
             {
-                string name;
                 bool paired;
                 return i + " 档：" + (i == Current ? "本机，" : "") +
-                    (Pairing.TryGetValue(i, out paired) ? (paired ? "已配对" : "未配对") : "配对状态未知") +
-                    (Names.TryGetValue(i, out name) && !string.IsNullOrEmpty(name) ? " / " + name : "");
+                    (Pairing.TryGetValue(i, out paired) ? (paired ? "已配对" : "未配对") : "配对状态未知");
             });
             return Label(peripheral) + "（" + connection + "） · " + string.Join("；", slots);
         }
@@ -204,20 +186,6 @@ namespace DellInputSwitcher
             return controls;
         }
 
-        internal bool IsHostControlReporting(byte feature, ushort control)
-        {
-            var reply = Call(feature, 2, 500, (byte)(control >> 8), (byte)control);
-            if (reply.Length < 10 || ((reply[4] << 8) | reply[5]) != control)
-                throw new InvalidDataException("K390 未返回 Easy-Switch 按钮状态。");
-            return (reply[9] & 1) != 0;
-        }
-
-        internal void SetHostControlReporting(byte feature, ushort control, bool enabled)
-        {
-            // Change only the button's analytics reporting bit. The keyboard still switches itself.
-            Call(feature, 3, 500, (byte)(control >> 8), (byte)control, 0, 0, 0, enabled ? (byte)3 : (byte)2);
-        }
-
         internal int WaitForHostControl(byte feature, IDictionary<ushort, int> controls, Func<bool> active)
         {
             var timer = Stopwatch.StartNew();
@@ -236,10 +204,20 @@ namespace DellInputSwitcher
                 catch (TimeoutException) { continue; }
                 if (frame.Length < 7 || frame[1] != address) continue;
                 if (frame[2] == 0 && frame[3] == 0x18 && frame[6] == 0x42) lastReply = timer.ElapsedMilliseconds;
-                int target = DecodeHostControl(frame, address, feature, controls);
+                int target = DecodeChangeHost(frame, address, changeHost, Current, Count);
+                if (target == 0 && feature != 0) target = DecodeHostControl(frame, address, feature, controls);
                 if (target != 0) return target;
             }
             return 0;
+        }
+
+        // Only vendor ChangeHost events are decoded here. Never open a keyboard input collection.
+        internal static int DecodeChangeHost(byte[] frame, byte address, byte feature, int current, int count)
+        {
+            if (feature == 0 || frame.Length < 7 || (frame[0] != 0x11 && frame[0] != 0x10) ||
+                frame[1] != address || frame[2] != feature || frame[3] != 0 ||
+                frame[4] + 1 != current || frame[5] >= count || frame[4] == frame[5]) return 0;
+            return frame[5] + 1;
         }
 
         internal static int DecodeHostControl(byte[] frame, byte address, byte feature, IDictionary<ushort, int> controls)
