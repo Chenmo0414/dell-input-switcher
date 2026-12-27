@@ -1,36 +1,54 @@
-name: Build Windows installer
-
+name: Native clients
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: windows-latest
+  mac:
+    name: macOS arm64 · Swift
+    runs-on: macos-26
+    timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
-      - name: Install verified Inno Setup compiler
-        shell: pwsh
-        run: |
-          $setup = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
-          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $setup
-          $expected = '8A5A6711C3766A6E5FB74F280BA0E3551E719CE94538D901FDBD1F8F9920B3F0'
-          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $expected) { throw 'Compiler checksum mismatch.' }
-          if ((Get-AuthenticodeSignature $setup).Status -ne 'Valid') { throw 'Compiler signature verification failed.' }
-          $compilerDir = Join-Path $env:RUNNER_TEMP 'InnoSetup'
-          $process = Start-Process $setup -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /NOICONS /DIR="' + $compilerDir + '"') -WindowStyle Hidden -Wait -PassThru
-          if ($process.ExitCode -ne 0) { throw 'Compiler installation failed.' }
-      - name: Build application and installer
-        shell: pwsh
-        run: |
-          ./build-installer.ps1 -CompilerPath (Join-Path $env:RUNNER_TEMP 'InnoSetup\ISCC.exe')
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          name: DellInputSwitcher-Windows
-          path: dist/*.exe
+          persist-credentials: false
+      - name: Build ad hoc preview and check isolated event handling
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          brew install m1ddc
+          bash mac/build.sh --preview
+          bash mac/Tests/run.sh
+          bash ci/package-mac.sh
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: Input-Tandem-macOS-arm64-preview
+          path: |
+            mac/dist/Input-Tandem-macOS-arm64-preview.zip
+            mac/dist/SHA256SUMS
+          if-no-files-found: error
+  windows:
+    name: Windows · .NET Framework
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build portable preview and exercise packaged offline commands
+        shell: pwsh
+        run: |
+          ./windows/build.ps1
+          ./ci/package-windows.ps1
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: Input-Tandem-Windows-preview
+          path: |
+            windows/dist/Input-Tandem-Windows-preview.zip
+            windows/dist/SHA256SUMS
           if-no-files-found: error

@@ -17,30 +17,30 @@ namespace DellInputSwitcher
         internal TrayMenu(Icon icon)
         {
             style.Apply(this);
-            AccessibleName = "Dell 输入切换";
+            AccessibleName = "Input Tandem · 屏幕联动";
             header = new CardHeader(style, icon);
             Items.Add(header);
             for (int i = 0; i < DisplayInput.All.Length; i++)
             {
                 var input = DisplayInput.All[i];
-                Sources[i] = new CardMenuItem(style, input.Label, 306, input.Key);
+                Sources[i] = new CardMenuItem(style, input.Label, 384, input.Key);
                 Items.Add(Sources[i]);
             }
 
             Items.Add(new ToolStripSeparator { Margin = new Padding(0, style.Px(6), 0, style.Px(3)) });
-            VideoOnly = new CardMenuItem(style, "仅切换画面", 306, null);
+            VideoOnly = new CardMenuItem(style, "仅切换屏幕", 384, null);
             style.Apply(videoMenu);
             VideoOnly.DropDown = videoMenu;
             for (int i = 0; i < DisplayInput.All.Length; i++)
             {
-                VideoSources[i] = new CardMenuItem(style, DisplayInput.All[i].Label, 156, null);
+                VideoSources[i] = new CardMenuItem(style, DisplayInput.All[i].Label, 190, null);
                 videoMenu.Items.Add(VideoSources[i]);
             }
             videoMenu.AutoSize = false;
-            videoMenu.Size = new Size(style.Px(176), videoMenu.GetPreferredSize(Size.Empty).Height);
-            Edit = new CardMenuItem(style, "设置与设备检查…", 306, null);
-            Log = new CardMenuItem(style, "打开切换日志", 306, null);
-            Exit = new CardMenuItem(style, "退出", 306, null);
+            videoMenu.Size = new Size(style.Px(210), videoMenu.GetPreferredSize(Size.Empty).Height);
+            Edit = new CardMenuItem(style, "设置与设备检查…", 384, null);
+            Log = new CardMenuItem(style, "打开切换日志", 384, null);
+            Exit = new CardMenuItem(style, "退出", 384, null);
             Items.AddRange(new ToolStripItem[] { VideoOnly, Edit, Log, Exit });
         }
 
@@ -182,7 +182,7 @@ namespace DellInputSwitcher
             this.style = style;
             this.icon = icon;
             Margin = Padding.Empty;
-            Text = "Dell 输入切换";
+            Text = "Input Tandem · 屏幕联动";
             SetStatus("正在读取输入源…", "");
         }
 
@@ -196,7 +196,7 @@ namespace DellInputSwitcher
 
         public override Size GetPreferredSize(Size constrainingSize)
         {
-            return new Size(style.Px(306), style.Px(59));
+            return new Size(style.Px(384), style.Px(59));
         }
 
         protected override void OnPaint(PaintEventArgs e)

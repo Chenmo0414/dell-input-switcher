@@ -14,7 +14,10 @@ namespace DellInputSwitcher
             using (var key = Registry.CurrentUser.OpenSubKey(RunKey))
             {
                 var command = key == null ? null : key.GetValue(ValueName) as string;
-                return !string.IsNullOrWhiteSpace(command);
+                var legacy = "\"" + Application.ExecutablePath + "\"";
+                return System.IO.File.Exists(Application.ExecutablePath) &&
+                    (string.Equals(command, legacy, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(command, legacy + " --startup", StringComparison.OrdinalIgnoreCase));
             }
         }
 
@@ -23,7 +26,7 @@ namespace DellInputSwitcher
             using (var key = Registry.CurrentUser.CreateSubKey(RunKey))
             {
                 if (enabled)
-                    key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\"", RegistryValueKind.String);
+                    key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\" --startup", RegistryValueKind.String);
                 else
                     key.DeleteValue(ValueName, false);
             }
